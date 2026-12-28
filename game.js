@@ -33,7 +33,7 @@
   }
   function reset(level, on) {
     if (L !== level) load(level); else { acts.forEach(a => a.drop?.()); }
-    G = { on, s: L.start, d: 1.85, v: 0, yaw: 0, steer: 0, ind: 0, indT: 0, t: 0, res: {}, peak: {}, warned: {}, seen: {}, clk: L.clock, clkS: L.start, day: L.day, revHold: 0, busy: 0, over: 0, phone: 0, cards: [], known: {}, blocks: [], lo: -2.4, hi: 2.4, crawl: 0 };
+    G = { on, s: L.start, d: 1.85, v: 0, yaw: 0, steer: 0, ind: 0, indT: 0, t: 0, res: {}, peak: {}, warned: {}, seen: {}, clk: L.clock, clkS: L.start, day: L.day, revHold: 0, busy: 0, over: 0, phone: 0, cards: [], known: {}, used: 0, blocks: [], lo: -2.4, hi: 2.4, crawl: 0 };
     acts = L.sits.map(c => { const a = KIND[c.t](c); a.c = c; return a; });
     traffic.forEach(t => t.s = -999); camPos = null; wx = '';
   }
@@ -42,6 +42,11 @@
   const clock = () => G.clk + (G.s - G.clkS) * L.rate, setClock = m => { G.clk = m; G.clkS = G.s; };
   const learn = () => mode === 'learn';
   const front = () => G.s + 2.1;
+
+  // ---------- usage stats (see stats.js) ----------
+  const about = () => ({ drive: `${LIST.indexOf(L) + 1} ${L.name}`, mode }), minutes = () => Math.round(G.used / 6) / 10;
+  const left = () => { if (G.on) Stats.track('Drive quit', { ...about(), minutes: minutes() }); };
+  addEventListener('pagehide', left);
 
   // ---------- messages and results ----------
   let toastT = 0;
@@ -379,6 +384,7 @@
       G.res['v' + k] = { st: 'bad', sign: S.sign, t: S.t, what: `You were doing ${p.kmh} where ${p.max === 7 ? 'walking pace, about 7,' : p.max} was allowed. After tolerance that is ${p.net} km/h too fast.`, rule: S.rule, fine, pts, ban, s: p.s }; }
     const all = Object.values(G.res), of = st => all.filter(r => r.st === st).sort((a, b) => a.s - b.s), B = of('bad'), ok = of('ok'), nt = [...of('miss'), ...of('note')];
     const sum = k => B.reduce((a, r) => a + r[k], 0), eur = sum('fine'), pts = sum('pts'), ban = Math.max(0, ...B.map(r => r.ban)), big = B.filter(r => r.fine >= 60).length;
+    Stats.track('Drive finished', { ...about(), minutes: minutes(), fine: eur }); B.forEach(r => Stats.track('Rule broken', { rule: r.t }));
     const sv = store.get(), old = sv[L.id]; if (!old || eur < old.eur) sv[L.id] = { eur, bad: B.length }; store.set(sv);
     const title = !B.length ? 'Gute Fahrt, really' : ban ? 'You are walking home' : pts ? 'Points in Flensburg' : 'A few small tickets';
     const text = !B.length ? 'No rule broken from start to finish.' : ban ? 'At least one of these takes your licence away for a while.' : pts ? 'You arrived, but some of these go on your record.' : 'Cheap mistakes, and easy to fix on the next run.';
@@ -421,6 +427,7 @@
     ['Which rule counts first?', [['cop', 'First, a police officer', 'Overrules all the rest.'], ['light', 'Second, traffic lights', 'They overrule signs, unless they are out or only blink yellow.'], ['give', 'Third, signs', 'They overrule the default rule.'], ['right', 'Last, the default rule', 'With nothing posted, cars from the right have priority.']]]];
   const WORDS = [['werktags', 'Monday to Saturday'], ['frei', 'exempt from the rule'], ['Anlieger frei', 'open to people who live or visit here'], ['Bewohner', 'people who live here, with a permit'], ['Parkschein', 'paid parking ticket'], ['Parkscheibe', 'blue parking disc, no charge'], ['Lieferverkehr', 'deliveries'], ['ausgenommen', 'except'], ['nur', 'only'], ['bei Nässe', 'on a wet road'], ['Anfang / Ende', 'start / end'], ['Std. / h', 'hours / o’clock']];
   function booklet() {
+    Stats.track('Booklet opened');
     const page = (t, body, cls = '') => `<section class="${cls}" aria-label="${t}"><h2>${t}</h2>${body}</section>`, item = (id, t, de, x, dr) => `<li>${Signs.svg(id)}<div><b>${t}</b>${de ? `<i lang="de">${de}</i>` : ''}<p>${facts(x)}</p>${dr ? `<small>${dr}</small>` : ''}</div></li>`;
     const pages = [page('Your sign booklet', `<p class="lead">These are the signs and rules you need, with what they mean. Leaf through them first.</p><p class="lead"><strong>You don’t have to learn them by heart.</strong> You will meet every one of them on the road and learn it by driving. Each sign says in which drive you will come across it.</p><div class="fan">${['prio', 'stop', 'z30', 'no2', 'auto'].map(k => Signs.svg(k)).join('')}</div>`, 'cover'),
       ...RULES.map(([t, r]) => page(t, `<ul>${r.map(([id, a, b]) => item(id, a, '', b)).join('')}</ul>`)),
@@ -457,16 +464,17 @@
   const useTouch = () => document.body.classList.add('touch'); if (matchMedia('(pointer:coarse)').matches) useTouch(); addEventListener('touchstart', useTouch, { once: true, passive: true });
   for (const [id, k] of [['tl', 'left'], ['tr', 'right'], ['tb', 'down'], ['tg', 'up']]) { const b = $(id); b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); keys[k] = 1; }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => keys[k] = 0; b.oncontextmenu = e => e.preventDefault(); }
   const tool = (id, f) => $(id).onclick = () => { f(); $(id).blur(); };
-  tool('bcam', () => { camMode ^= 1; camPos = null; }); tool('bsnd', () => { sound = !sound; audio(); ac?.resume?.(); $('bsnd').textContent = sound ? 'Sound on' : 'Sound off'; }); tool('bpause', () => pause(!paused)); tool('bquit', () => { G.on = 0; phone(0); menu(); }); tool('il', () => blink(-1)); tool('ir', () => blink(1));
+  tool('bcam', () => { camMode ^= 1; camPos = null; }); tool('bsnd', () => { sound = !sound; audio(); ac?.resume?.(); $('bsnd').textContent = sound ? 'Sound on' : 'Sound off'; }); tool('bpause', () => pause(!paused)); tool('bquit', () => { left(); G.on = 0; phone(0); menu(); }); tool('il', () => blink(-1)); tool('ir', () => blink(1));
   $('pr').onclick = readPhone; $('pn').onclick = noPhone;
 
-  function begin(i, m) { if (m) mode = m; reset(LIST[i], 1); keys = {}; pause(false); shown = '-'; shownTask = ''; shownFines = -1; $('fines').className = ''; phone(0); $('card').hidden = true; show('hud'); document.activeElement?.blur?.();
+  function begin(i, m) { if (m) mode = m; reset(LIST[i], 1); Stats.track('Drive started', about()); keys = {}; pause(false); shown = '-'; shownTask = ''; shownFines = -1; $('fines').className = ''; phone(0); $('card').hidden = true; show('hud'); document.activeElement?.blur?.();
     const t = L.tasks[0], how = `${document.body.classList.contains('touch') ? 'Use the round buttons to drive.' : 'Drive with the arrow keys.'} The game stops at every new sign so you can read it.`;
     if (t[0] < 9999) card({ title: t[1], txt: `${t[2]} ${how}` }); else G.intro = how; } // a drive without a first task says it on its first parking card
   $('mlearn').onclick = () => { mode = 'learn'; booklet(); }; $('mtest').onclick = () => { mode = 'test'; menu(); };
 
   // ---------- loop ----------
   function tick(dt) {
+    if (G.on && !paused) G.used += dt;
     if (G.on && !G.busy && !paused) { for (let r = dt; r > 1e-6 && G.on && !G.busy && !G.cards.length; r -= 1 / 60) step(Math.min(r, 1 / 60)); if ((toastT -= dt) < 0) $('toast').hidden = true; }
     if (G.on) hud();
     if (G.on && G.cards.length && !G.busy && !paused) openCard();

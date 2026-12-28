@@ -30,6 +30,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--b);outline-offset:2
 .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:18px}
 .modes button{text-align:left;padding:12px 16px}
 .modes small{display:block;font:400 15px/1.35 "Familjen Grotesk",system-ui,sans-serif;margin-top:3px}
+#statsflip{font-size:15px;min-height:44px;padding:4px 12px;margin-left:8px}
 #about{font-size:14px;line-height:1.4;margin-top:14px;border-top:1.5px solid #14141433;padding-top:10px}#about summary{cursor:pointer;min-height:28px}#start #about p{font-size:14px}
 .keys{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:16px!important;font-size:15px!important}
 kbd{font:700 14px var(--d);border:1.5px solid var(--k);border-radius:4px;padding:0 6px;background:#fff}
@@ -154,7 +155,9 @@ mark{background:#ffdf5c;color:var(--k);font-weight:700;border-radius:4px;padding
   <p class="keys"><span><kbd>↑</kbd> gas</span><span><kbd>↓</kbd> brake, hold to reverse</span><span><kbd>←</kbd> <kbd>→</kbd> steer</span><span><kbd>Q</kbd> <kbd>E</kbd> indicate</span><span><kbd>Enter</kbd> park</span></p>
   <details id="about"><summary>A learning guide, not legal advice. Privacy</summary>
     <p>The rules and fines are as of December 2026 and can change. The game is for practice and does not replace driving lessons.</p>
-    <p>There are no accounts, ads or tracking. Your best results are saved only in this browser. The web host may log your IP address to keep its service secure.</p>
+    <p>There are no accounts or ads. Your best results and your choice about stats are saved only in this browser. The web host may log your IP address to keep its service secure.</p>
+    <p>To see how the game is used, it counts visits with <a href="https://umami.is/privacy" target="_blank" rel="noopener">Umami</a>, a stats service that uses no cookies. Umami receives your IP address and works out your rough location from it. It also gets your browser, device type, the site you came from, the drives you start, finish or quit, how long they take, your fines and the rules you break. The stats are stored in the EU and kept for 6 months. You can turn this off here at any time, and the game works the same.</p>
+    <p id="statsnow" hidden><span id="statsis"></span><button id="statsflip"></button></p>
   </details>
   <p id="load" style="font-size:15px">Building the town…</p>
 </div></div>
@@ -168,5 +171,6 @@ mark{background:#ffdf5c;color:var(--k);font-weight:700;border-radius:4px;padding
 <script src="signs.js"></script>
 <script src="levels.js"></script>
 <script src="world.js"></script>
+<script src="stats.js"></script>
 <script src="game.js"></script>
 </body></html>

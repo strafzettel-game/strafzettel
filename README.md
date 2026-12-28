@@ -24,6 +24,7 @@ Keys: arrows to drive, Q and E to indicate, Enter to park, C for the view, P to 
 | `signs.js` | Road signs as SVG, with their names and explanations |
 | `levels.js` | The five drives: route, signs, limits, situations, fines, and the order of the booklet |
 | `world.js` | Builds the road, the town, and the cars and people |
+| `stats.js` | Usage stats with Umami, only on the live site; players can turn them off under Privacy |
 | `game.js` | Driving, rules, booklet, menu and report |
 | `three.min.js` | Three.js 0.160.0 (MIT licence) |
 | [`SOURCES.md`](SOURCES.md) | Official sources for the rules and fines |
